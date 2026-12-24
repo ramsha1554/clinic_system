@@ -14,3 +14,5 @@ node_modules/
 .coverage
 htmlcov/
 design/
+*.md
+!README.md
