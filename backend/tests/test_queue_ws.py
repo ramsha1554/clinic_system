@@ -90,16 +90,16 @@ async def _assert_closed(url: str, expected_code: int) -> None:
 async def test_staff_websocket_receives_full_state_after_committed_updates(
     client: AsyncClient, settings: Settings, ws_base_url: str
 ) -> None:
-    doctor = await create_doctor(email="doctor@example.com")
-    receptionist = await create_user("receptionist@example.com", role=UserRole.RECEPTIONIST)
+    doctor = await create_doctor(phone="9820451200")
+    receptionist = await create_user("9820451210", role=UserRole.RECEPTIONIST)
     headers = auth_headers(access_token_for(receptionist.id, settings))
     token = access_token_for(receptionist.id, settings)
     today = clinic_today()
     patient_one = await create_user(
-        "patient1@example.com", password=None, role=UserRole.PATIENT, full_name="Patient One"
+        "9820451221", password=None, role=UserRole.PATIENT, full_name="Patient One"
     )
     patient_two = await create_user(
-        "patient2@example.com", password=None, role=UserRole.PATIENT, full_name="Patient Two"
+        "9820451222", password=None, role=UserRole.PATIENT, full_name="Patient Two"
     )
     appointment_one = await create_appointment(
         doctor.id, patient_one.id, token_number=1, appointment_date=today
@@ -163,15 +163,15 @@ async def test_staff_websocket_receives_full_state_after_committed_updates(
 async def test_patient_websocket_only_receives_sanitized_position(
     client: AsyncClient, settings: Settings, ws_base_url: str
 ) -> None:
-    doctor = await create_doctor(email="doctor@example.com")
-    receptionist = await create_user("receptionist@example.com", role=UserRole.RECEPTIONIST)
+    doctor = await create_doctor(phone="9820451200")
+    receptionist = await create_user("9820451210", role=UserRole.RECEPTIONIST)
     headers = auth_headers(access_token_for(receptionist.id, settings))
     today = clinic_today()
     patient_one = await create_user(
-        "patient1@example.com", password=None, role=UserRole.PATIENT, full_name="Patient One"
+        "9820451221", password=None, role=UserRole.PATIENT, full_name="Patient One"
     )
     patient_two = await create_user(
-        "patient2@example.com", password=None, role=UserRole.PATIENT, full_name="Patient Two"
+        "9820451222", password=None, role=UserRole.PATIENT, full_name="Patient Two"
     )
     appointment_one = await create_appointment(
         doctor.id, patient_one.id, token_number=1, appointment_date=today
@@ -235,7 +235,7 @@ async def test_patient_websocket_only_receives_sanitized_position(
         }
 
     unrelated_patient = await create_user(
-        "patient3@example.com",
+        "9820451223",
         password=None,
         role=UserRole.PATIENT,
         full_name="Patient Three",
@@ -261,12 +261,10 @@ async def test_patient_websocket_only_receives_sanitized_position(
 async def test_websocket_auth_and_role_close_codes(
     client: AsyncClient, settings: Settings, ws_base_url: str
 ) -> None:
-    doctor_one = await create_doctor(email="doctor1@example.com")
-    doctor_two = await create_doctor(email="doctor2@example.com")
-    receptionist = await create_user("receptionist@example.com", role=UserRole.RECEPTIONIST)
-    inactive = await create_user(
-        "inactive@example.com", role=UserRole.RECEPTIONIST, is_active=False
-    )
+    doctor_one = await create_doctor(phone="9820451201")
+    doctor_two = await create_doctor(phone="9820451202")
+    receptionist = await create_user("9820451210", role=UserRole.RECEPTIONIST)
+    inactive = await create_user("9820451224", role=UserRole.RECEPTIONIST, is_active=False)
     today = clinic_today()
     base = f"{ws_base_url}/api/v1/ws/doctors/{doctor_one.id}/queue"
 
@@ -332,13 +330,13 @@ async def test_websocket_auth_and_role_close_codes(
 async def test_websocket_no_update_on_failed_mutation_and_connection_stays_live(
     client: AsyncClient, settings: Settings, ws_base_url: str
 ) -> None:
-    doctor = await create_doctor(email="doctor@example.com")
-    receptionist = await create_user("receptionist@example.com", role=UserRole.RECEPTIONIST)
+    doctor = await create_doctor(phone="9820451200")
+    receptionist = await create_user("9820451210", role=UserRole.RECEPTIONIST)
     token = access_token_for(receptionist.id, settings)
     headers = auth_headers(token)
     today = clinic_today()
     patient = await create_user(
-        "patient@example.com", password=None, role=UserRole.PATIENT, full_name="Patient One"
+        "9820451225", password=None, role=UserRole.PATIENT, full_name="Patient One"
     )
     appointment = await create_appointment(
         doctor.id, patient.id, token_number=1, appointment_date=today
@@ -376,14 +374,14 @@ async def test_websocket_no_update_on_failed_mutation_and_connection_stays_live(
 async def test_websocket_date_filter_is_respected(
     client: AsyncClient, settings: Settings, ws_base_url: str
 ) -> None:
-    doctor = await create_doctor(email="doctor@example.com")
-    receptionist = await create_user("receptionist@example.com", role=UserRole.RECEPTIONIST)
+    doctor = await create_doctor(phone="9820451200")
+    receptionist = await create_user("9820451210", role=UserRole.RECEPTIONIST)
     token = access_token_for(receptionist.id, settings)
     headers = auth_headers(token)
     today = clinic_today()
     tomorrow = today + timedelta(days=1)
     patient = await create_user(
-        "patient@example.com", password=None, role=UserRole.PATIENT, full_name="Patient One"
+        "9820451225", password=None, role=UserRole.PATIENT, full_name="Patient One"
     )
     today_appointment = await create_appointment(
         doctor.id, patient.id, token_number=1, appointment_date=today

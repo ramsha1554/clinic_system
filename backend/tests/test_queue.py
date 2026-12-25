@@ -35,13 +35,13 @@ def _event(events: list[QueueEvent], event_type: QueueEventType) -> QueueEvent:
 async def test_queue_lifecycle_logs_events_and_updates_positions(
     client: AsyncClient, settings: Settings
 ) -> None:
-    doctor = await create_doctor(email="doctor@example.com")
-    receptionist = await create_user("receptionist@example.com", role=UserRole.RECEPTIONIST)
+    doctor = await create_doctor(phone="9820451200")
+    receptionist = await create_user("9820451210", role=UserRole.RECEPTIONIST)
     headers = auth_headers(access_token_for(receptionist.id, settings))
     queue_date = clinic_today()
     patients = [
         await create_user(
-            f"patient{index}@example.com",
+            f"98204{50000 + index:05d}",
             password=None,
             role=UserRole.PATIENT,
             full_name=f"Patient {index}",
@@ -205,15 +205,15 @@ async def test_queue_lifecycle_logs_events_and_updates_positions(
 
 
 async def test_queue_is_scoped_by_doctor_and_date(client: AsyncClient, settings: Settings) -> None:
-    doctor_one = await create_doctor(email="doctor1@example.com")
-    doctor_two = await create_doctor(email="doctor2@example.com")
-    receptionist = await create_user("receptionist@example.com", role=UserRole.RECEPTIONIST)
+    doctor_one = await create_doctor(phone="9820451201")
+    doctor_two = await create_doctor(phone="9820451202")
+    receptionist = await create_user("9820451210", role=UserRole.RECEPTIONIST)
     headers = auth_headers(access_token_for(receptionist.id, settings))
     patient_one = await create_user(
-        "patient1@example.com", password=None, role=UserRole.PATIENT, full_name="Patient One"
+        "9820451221", password=None, role=UserRole.PATIENT, full_name="Patient One"
     )
     patient_two = await create_user(
-        "patient2@example.com", password=None, role=UserRole.PATIENT, full_name="Patient Two"
+        "9820451222", password=None, role=UserRole.PATIENT, full_name="Patient Two"
     )
     today = clinic_today()
     tomorrow = today + timedelta(days=1)
@@ -283,13 +283,13 @@ async def test_queue_is_scoped_by_doctor_and_date(client: AsyncClient, settings:
 async def test_reorder_requires_exact_waiting_set_and_logs_only_changes(
     client: AsyncClient, settings: Settings
 ) -> None:
-    doctor = await create_doctor(email="doctor@example.com")
-    receptionist = await create_user("receptionist@example.com", role=UserRole.RECEPTIONIST)
+    doctor = await create_doctor(phone="9820451200")
+    receptionist = await create_user("9820451210", role=UserRole.RECEPTIONIST)
     headers = auth_headers(access_token_for(receptionist.id, settings))
     today = clinic_today()
     patients = [
         await create_user(
-            f"patient{index}@example.com",
+            f"98204{50000 + index:05d}",
             password=None,
             role=UserRole.PATIENT,
             full_name=f"Patient {index}",
@@ -400,13 +400,13 @@ async def test_reorder_requires_exact_waiting_set_and_logs_only_changes(
 async def test_skip_checked_in_moves_to_end_and_no_show_works_from_booked(
     client: AsyncClient, settings: Settings
 ) -> None:
-    doctor = await create_doctor(email="doctor@example.com")
-    receptionist = await create_user("receptionist@example.com", role=UserRole.RECEPTIONIST)
+    doctor = await create_doctor(phone="9820451200")
+    receptionist = await create_user("9820451210", role=UserRole.RECEPTIONIST)
     headers = auth_headers(access_token_for(receptionist.id, settings))
     today = clinic_today()
     patients = [
         await create_user(
-            f"patient{index}@example.com",
+            f"98204{50000 + index:05d}",
             password=None,
             role=UserRole.PATIENT,
             full_name=f"Patient {index}",
@@ -478,12 +478,12 @@ async def test_skip_checked_in_moves_to_end_and_no_show_works_from_booked(
 async def test_queue_rejects_invalid_transitions_without_logging(
     client: AsyncClient, settings: Settings
 ) -> None:
-    doctor = await create_doctor(email="doctor@example.com")
-    receptionist = await create_user("receptionist@example.com", role=UserRole.RECEPTIONIST)
+    doctor = await create_doctor(phone="9820451200")
+    receptionist = await create_user("9820451210", role=UserRole.RECEPTIONIST)
     headers = auth_headers(access_token_for(receptionist.id, settings))
     today = clinic_today()
     patient = await create_user(
-        "patient@example.com", password=None, role=UserRole.PATIENT, full_name="Patient One"
+        "9820451225", password=None, role=UserRole.PATIENT, full_name="Patient One"
     )
     booked = await create_appointment(doctor.id, patient.id, token_number=1, appointment_date=today)
     cancelled = await create_appointment(
@@ -562,12 +562,12 @@ async def test_queue_rejects_invalid_transitions_without_logging(
 
 
 async def test_queue_permissions_enforced(client: AsyncClient, settings: Settings) -> None:
-    doctor_one = await create_doctor(email="doctor1@example.com", full_name="Doctor One")
-    doctor_two = await create_doctor(email="doctor2@example.com", full_name="Doctor Two")
-    receptionist = await create_user("receptionist@example.com", role=UserRole.RECEPTIONIST)
-    admin = await create_user("admin@example.com", role=UserRole.ADMIN)
+    doctor_one = await create_doctor(phone="9820451201", full_name="Doctor One")
+    doctor_two = await create_doctor(phone="9820451202", full_name="Doctor Two")
+    receptionist = await create_user("9820451210", role=UserRole.RECEPTIONIST)
+    admin = await create_user("9820451211", role=UserRole.ADMIN)
     patient = await create_user(
-        "patient@example.com", password=None, role=UserRole.PATIENT, full_name="Patient One"
+        "9820451225", password=None, role=UserRole.PATIENT, full_name="Patient One"
     )
     today = clinic_today()
     appointment_one = await create_appointment(
@@ -651,13 +651,13 @@ async def test_queue_permissions_enforced(client: AsyncClient, settings: Setting
 async def test_concurrent_call_next_allows_only_one_consultation(
     client: AsyncClient, settings: Settings
 ) -> None:
-    doctor = await create_doctor(email="doctor@example.com")
-    receptionist = await create_user("receptionist@example.com", role=UserRole.RECEPTIONIST)
+    doctor = await create_doctor(phone="9820451200")
+    receptionist = await create_user("9820451210", role=UserRole.RECEPTIONIST)
     headers = auth_headers(access_token_for(receptionist.id, settings))
     today = clinic_today()
     patients = [
         await create_user(
-            f"patient{index}@example.com",
+            f"98204{50000 + index:05d}",
             password=None,
             role=UserRole.PATIENT,
             full_name=f"Patient {index}",

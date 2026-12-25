@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.database import SessionLocal, engine
 from app.core.errors import AppError
+from app.core.phone import normalize_phone
 from app.core.rate_limit import InMemoryRateLimiter
 from app.core.security import hash_password, verify_password
 from app.models.user import User
@@ -19,9 +20,24 @@ def test_password_hash_roundtrip_and_rejects_wrong_password() -> None:
     assert not verify_password(DEFAULT_PASSWORD, "not-a-valid-hash")
 
 
-async def test_users_email_check_constraint() -> None:
+def test_normalize_phone_accepts_indian_numbers() -> None:
+    assert normalize_phone("9820451290") == "+919820451290"
+    assert normalize_phone("+91 98204 51290") == "+919820451290"
+    assert normalize_phone("91-98204-51290") == "+919820451290"
+    assert normalize_phone("(98204) 51290") == "+919820451290"
+    for invalid in ("12345", "5820451290", "98204512901", "98204abcde", ""):
+        with pytest.raises(ValueError, match="10-digit Indian mobile"):
+            normalize_phone(invalid)
+
+
+async def test_users_phone_check_constraint() -> None:
     async with SessionLocal() as session:
-        session.add(User(email="UPPER@example.com", password_hash="x", full_name="Upper Case"))
+        session.add(User(phone="9820451290", password_hash="x", full_name="Bad Format"))
+        with pytest.raises(IntegrityError):
+            await session.commit()
+        await session.rollback()
+
+        session.add(User(phone="+915820451290", password_hash="x", full_name="Bad Prefix"))
         with pytest.raises(IntegrityError):
             await session.commit()
         await session.rollback()

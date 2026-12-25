@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from app.core.config import Settings
 from app.core.database import SessionLocal
+from app.core.phone import normalize_phone
 from app.core.security import create_access_token, hash_password
 from app.core.timezone import clinic_today, combine_clinic
 from app.models.appointment import Appointment, AppointmentStatus
@@ -28,39 +29,39 @@ def access_token_for(user_id: UUID, settings: Settings) -> str:
 
 async def register_patient(
     client: AsyncClient,
-    email: str = "patient@example.com",
+    phone: str = "9820451290",
     password: str = DEFAULT_PASSWORD,
     full_name: str = "Pat Patient",
 ) -> Response:
     return await client.post(
         "/api/v1/auth/register",
-        json={"email": email, "password": password, "full_name": full_name},
+        json={"phone": phone, "password": password, "full_name": full_name},
     )
 
 
 async def login(
     client: AsyncClient,
-    email: str,
+    phone: str,
     password: str = DEFAULT_PASSWORD,
 ) -> Response:
     return await client.post(
         "/api/v1/auth/login",
-        json={"email": email, "password": password},
+        json={"phone": phone, "password": password},
     )
 
 
 async def token_for(
     client: AsyncClient,
-    email: str,
+    phone: str,
     password: str = DEFAULT_PASSWORD,
 ) -> str:
-    response = await login(client, email, password)
+    response = await login(client, phone, password)
     assert response.status_code == 200, response.text
     return response.json()["access_token"]
 
 
 async def create_user(
-    email: str,
+    phone: str,
     password: str | None = DEFAULT_PASSWORD,
     role: UserRole = UserRole.PATIENT,
     full_name: str = "Test User",
@@ -68,7 +69,7 @@ async def create_user(
 ) -> User:
     async with SessionLocal() as session:
         user = User(
-            email=email.lower(),
+            phone=normalize_phone(phone),
             password_hash=None if password is None else hash_password(password),
             full_name=full_name,
             role=role,
@@ -81,14 +82,14 @@ async def create_user(
 
 
 async def create_doctor(
-    email: str = "doctor@example.com",
+    phone: str = "9820451200",
     full_name: str = "Dana Doctor",
     specialty: str | None = "General Medicine",
     is_active: bool = True,
     password: str = DEFAULT_PASSWORD,
 ) -> Doctor:
     user = await create_user(
-        email,
+        phone,
         password=password,
         role=UserRole.DOCTOR,
         full_name=full_name,

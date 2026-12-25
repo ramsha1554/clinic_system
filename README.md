@@ -2,7 +2,7 @@
 
 One patient mobile app, one staff web app, one backend. Single clinic, English only.
 
-This repository currently contains **Week 1: Foundation** in `backend/`. Mobile and web apps come later.
+This repository currently contains the FastAPI backend for auth, appointment booking, and the live queue. Mobile and web apps come later.
 
 ## Stack
 
@@ -21,19 +21,33 @@ FastAPI, SQLAlchemy 2 (async), Alembic, PostgreSQL 16 + pgvector, Docker Compose
    docker compose exec api python -m scripts.seed
    ```
 
+   Seeded staff log in with their phone numbers and `SEED_PASSWORD`:
+   receptionist `+919800000001`, doctor `+919800000002`, admin `+919800000003`.
    Public registration only ever creates patients.
+
+## Phone numbers
+
+Auth uses a 10-digit Indian mobile number and a password. Numbers are accepted
+with or without spaces, dashes, a `91`/`+91` prefix, and are always stored in
+`+91XXXXXXXXXX` format. Use made-up numbers in development.
+
+If a receptionist creates a passwordless walk-in patient with a phone number,
+self-registration with that same phone returns `409 phone_verification_required`
+instead of creating a duplicate account or handing over the walk-in's records.
+The patient must verify identity at reception (or later via OTP) before the
+account can be activated.
 
 ## API
 
 Base path: `/api/v1`
 
-| Method | Path            | Auth                          | Notes                                                |
-| ------ | --------------- | ----------------------------- | ---------------------------------------------------- |
-| POST   | `/auth/register`| none                          | Creates a patient and returns a token pair           |
-| POST   | `/auth/login`   | none                          | Rate-limited; returns a token pair                   |
-| POST   | `/auth/refresh` | refresh token in JSON body    | Rotates the refresh token                            |
-| POST   | `/auth/logout`  | Bearer access + refresh token | Revokes the refresh token family                     |
-| GET    | `/auth/me`      | Bearer access token           | Current user                                         |
+| Method | Path            | Auth                          | Notes                                                        |
+| ------ | --------------- | ----------------------------- | ------------------------------------------------------------ |
+| POST   | `/auth/register`| none                          | `phone`, `password`, `full_name`; returns a token pair       |
+| POST   | `/auth/login`   | none                          | `phone` + `password`; rate-limited; returns a token pair     |
+| POST   | `/auth/refresh` | refresh token in JSON body    | Rotates the refresh token                                    |
+| POST   | `/auth/logout`  | Bearer access + refresh token | Revokes the refresh token family                             |
+| GET    | `/auth/me`      | Bearer access token           | Current user (includes `phone`)                              |
 
 `GET /health` and `GET /ready` live outside `/api/v1`.
 
@@ -43,7 +57,7 @@ Every error uses one shape:
 {
   "error": {
     "code": "invalid_credentials",
-    "message": "Invalid email or password",
+    "message": "Invalid phone or password",
     "details": null,
     "request_id": "..."
   }
@@ -57,9 +71,10 @@ Every error uses one shape:
 - Opaque refresh tokens stored only as SHA-256 hashes; rotation with reuse detection revokes the whole token family.
 - Logout revokes the refresh family. Already-issued access tokens expire within their short lifetime.
 - Reusable role checks: `require_roles(...)` in `app/api/deps.py`.
-- Login rate limiting is in memory per process, keyed by client IP + email. Move it to a shared store before running multiple workers.
+- Login rate limiting is in memory per process, keyed by client IP + phone. Move it to a shared store before running multiple workers.
+- Public registration never claims an existing passwordless walk-in record; that requires verification at reception (or OTP in a future release).
 - CORS uses the explicit `CORS_ORIGINS` allow-list (no wildcards).
-- Structured JSON logs include a request ID (`X-Request-ID`); passwords, tokens, emails and request bodies are never logged.
+- Structured JSON logs include a request ID (`X-Request-ID`); passwords, tokens, phone numbers and request bodies are never logged.
 - Config comes from environment variables and fails at startup if required values are missing or invalid.
 
 ## Local development

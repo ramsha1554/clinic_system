@@ -10,7 +10,7 @@ class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    email: str
+    phone: str
     full_name: str
     role: UserRole
     is_active: bool

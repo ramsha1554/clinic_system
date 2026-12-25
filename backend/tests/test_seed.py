@@ -17,14 +17,14 @@ async def test_seed_staff_creates_staff_idempotently() -> None:
         count = await session.scalar(select(func.count()).select_from(User))
         assert count == 3
         users = (await session.scalars(select(User))).all()
-        by_email = {user.email: user for user in users}
-        assert by_email["receptionist@clinic.example"].role == UserRole.RECEPTIONIST
-        assert by_email["doctor@clinic.example"].role == UserRole.DOCTOR
-        assert by_email["admin@clinic.example"].role == UserRole.ADMIN
+        by_phone = {user.phone: user for user in users}
+        assert by_phone["+919800000001"].role == UserRole.RECEPTIONIST
+        assert by_phone["+919800000002"].role == UserRole.DOCTOR
+        assert by_phone["+919800000003"].role == UserRole.ADMIN
         for user in users:
             assert user.password_hash != SEED_PASSWORD
             assert verify_password(SEED_PASSWORD, user.password_hash)
-        first_admin_hash = by_email["admin@clinic.example"].password_hash
+        first_admin_hash = by_phone["+919800000003"].password_hash
 
     async with SessionLocal() as session:
         second = await seed_staff(session, "a-different-staff-password")
@@ -32,7 +32,7 @@ async def test_seed_staff_creates_staff_idempotently() -> None:
         assert not any(created for _, created in second)
         count = await session.scalar(select(func.count()).select_from(User))
         assert count == 3
-        admin = await session.scalar(select(User).where(User.email == "admin@clinic.example"))
+        admin = await session.scalar(select(User).where(User.phone == "+919800000003"))
         assert admin is not None
         assert admin.password_hash == first_admin_hash
         assert verify_password(SEED_PASSWORD, admin.password_hash)

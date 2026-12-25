@@ -5,13 +5,13 @@ from pydantic import (
     AwareDatetime,
     BaseModel,
     ConfigDict,
-    EmailStr,
     Field,
     field_serializer,
     field_validator,
     model_validator,
 )
 
+from app.core.phone import PhoneNumber
 from app.core.timezone import to_clinic_isoformat
 from app.models.appointment import AppointmentStatus
 
@@ -32,13 +32,8 @@ class AppointmentRescheduleRequest(BaseModel):
 class NewWalkInPatient(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    email: EmailStr
+    phone: PhoneNumber
     full_name: str = Field(min_length=1, max_length=200)
-
-    @field_validator("email")
-    @classmethod
-    def normalize_email(cls, value: str) -> str:
-        return value.strip().lower()
 
     @field_validator("full_name")
     @classmethod

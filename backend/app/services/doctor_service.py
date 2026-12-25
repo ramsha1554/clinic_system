@@ -12,8 +12,8 @@ from app.models.user import User, UserRole
 from app.schemas.doctor import DoctorCreateRequest, DoctorResponse, DoctorUpdateRequest
 
 
-def _email_conflict() -> AppError:
-    return AppError(409, "email_already_registered", "An account with this email already exists")
+def _phone_conflict() -> AppError:
+    return AppError(409, "phone_already_registered", "An account with this phone already exists")
 
 
 def _doctor_not_found() -> AppError:
@@ -24,7 +24,7 @@ def _doctor_response(doctor: Doctor, user: User) -> DoctorResponse:
     return DoctorResponse(
         id=doctor.id,
         user_id=doctor.user_id,
-        email=user.email,
+        phone=user.phone,
         full_name=user.full_name,
         specialty=doctor.specialty,
         is_active=user.is_active,
@@ -38,13 +38,13 @@ class DoctorService:
         self._db = db
 
     async def create_doctor(self, payload: DoctorCreateRequest) -> DoctorResponse:
-        existing_id = await self._db.scalar(select(User.id).where(User.email == payload.email))
+        existing_id = await self._db.scalar(select(User.id).where(User.phone == payload.phone))
         if existing_id is not None:
-            raise _email_conflict()
+            raise _phone_conflict()
         password_hash = await asyncio.to_thread(hash_password, payload.password)
         user = User(
             id=uuid4(),
-            email=payload.email,
+            phone=payload.phone,
             password_hash=password_hash,
             full_name=payload.full_name,
             role=UserRole.DOCTOR,
@@ -55,7 +55,7 @@ class DoctorService:
             await self._db.commit()
         except IntegrityError as exc:
             await self._db.rollback()
-            raise _email_conflict() from exc
+            raise _phone_conflict() from exc
         await self._db.refresh(doctor)
         await self._db.refresh(user)
         return _doctor_response(doctor, user)
@@ -64,7 +64,7 @@ class DoctorService:
         result = await self._db.execute(
             select(Doctor, User)
             .join(User, Doctor.user_id == User.id)
-            .order_by(User.full_name.asc(), User.email.asc())
+            .order_by(User.full_name.asc(), User.phone.asc())
         )
         return [_doctor_response(doctor, user) for doctor, user in result.all()]
 

@@ -27,11 +27,21 @@ logger = logging.getLogger(__name__)
 
 
 def _invalid_credentials() -> AppError:
-    return AppError(401, "invalid_credentials", "Invalid email or password")
+    return AppError(401, "invalid_credentials", "Invalid phone or password")
 
 
 def _invalid_refresh_token() -> AppError:
     return AppError(401, "invalid_refresh_token", "Invalid or expired refresh token")
+
+
+def _phone_conflict(existing: User | None) -> AppError:
+    if existing is not None and existing.password_hash is None:
+        return AppError(
+            409,
+            "phone_verification_required",
+            "This phone already has a clinic record. Please verify at reception to activate your account.",
+        )
+    return AppError(409, "phone_already_registered", "An account with this phone already exists")
 
 
 class AuthService:
@@ -46,8 +56,11 @@ class AuthService:
         self._rate_limiter = rate_limiter
 
     async def register(self, payload: RegisterRequest) -> AuthResponse:
+        existing = await self._db.scalar(select(User).where(User.phone == payload.phone))
+        if existing is not None:
+            raise _phone_conflict(existing)
         user = User(
-            email=payload.email,
+            phone=payload.phone,
             password_hash=await asyncio.to_thread(hash_password, payload.password),
             full_name=payload.full_name,
             role=UserRole.PATIENT,
@@ -59,20 +72,17 @@ class AuthService:
             await self._db.commit()
         except IntegrityError as exc:
             await self._db.rollback()
-            raise AppError(
-                409,
-                "email_already_registered",
-                "An account with this email already exists",
-            ) from exc
+            existing = await self._db.scalar(select(User).where(User.phone == payload.phone))
+            raise _phone_conflict(existing) from exc
         await self._db.refresh(user)
         logger.info("user_registered", extra={"event": "user_registered", "user_id": str(user.id)})
         return AuthResponse(**tokens.model_dump(), user=UserResponse.model_validate(user))
 
     async def login(self, payload: LoginRequest, client_ip: str) -> AuthResponse:
-        rate_key = f"{client_ip}:{payload.email}"
+        rate_key = f"{client_ip}:{payload.phone}"
         if self._rate_limiter is not None:
             await self._rate_limiter.hit(rate_key)
-        user = await self._db.scalar(select(User).where(User.email == payload.email))
+        user = await self._db.scalar(select(User).where(User.phone == payload.phone))
         if user is None or user.password_hash is None:
             await asyncio.to_thread(dummy_verify, payload.password)
             raise _invalid_credentials()

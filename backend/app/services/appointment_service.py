@@ -37,8 +37,8 @@ def _invalid_status() -> AppError:
     )
 
 
-def _email_conflict() -> AppError:
-    return AppError(409, "email_already_registered", "An account with this email already exists")
+def _phone_conflict() -> AppError:
+    return AppError(409, "phone_already_registered", "An account with this phone already exists")
 
 
 async def _next_token(db: AsyncSession, doctor_id: UUID, slot_date: date) -> int:
@@ -245,12 +245,12 @@ class AppointmentService:
         new_patient = payload.new_patient
         if new_patient is None:  # pragma: no cover - schema enforces exactly one source
             raise AppError(422, "validation_error", "Patient details are required")
-        existing_id = await self._db.scalar(select(User.id).where(User.email == new_patient.email))
+        existing_id = await self._db.scalar(select(User.id).where(User.phone == new_patient.phone))
         if existing_id is not None:
-            raise _email_conflict()
+            raise _phone_conflict()
         user = User(
             id=uuid4(),
-            email=new_patient.email,
+            phone=new_patient.phone,
             password_hash=None,
             full_name=new_patient.full_name,
             role=UserRole.PATIENT,
@@ -260,7 +260,7 @@ class AppointmentService:
             await self._db.flush()
         except IntegrityError as exc:
             await self._db.rollback()
-            raise _email_conflict() from exc
+            raise _phone_conflict() from exc
         return user.id
 
     async def _lock_appointment(self, appointment_id: UUID) -> Appointment:

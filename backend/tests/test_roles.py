@@ -24,20 +24,20 @@ def add_role_routes(app) -> None:
 
 async def test_role_dependency_allows_and_denies(client: AsyncClient, app) -> None:
     add_role_routes(app)
-    await create_user("admin@example.com", role=UserRole.ADMIN)
-    await create_user("doctor@example.com", role=UserRole.DOCTOR)
-    await create_user("reception@example.com", role=UserRole.RECEPTIONIST)
-    patient = await register_patient(client, email="patient@example.com")
+    await create_user("9811100001", role=UserRole.ADMIN)
+    await create_user("9811100002", role=UserRole.DOCTOR)
+    await create_user("9811100003", role=UserRole.RECEPTIONIST)
+    patient = await register_patient(client, phone="9811100004")
     assert patient.status_code == 201
 
-    async def token_for(email: str) -> str:
-        response = await login(client, email)
+    async def token_for(phone: str) -> str:
+        response = await login(client, phone)
         assert response.status_code == 200
         return response.json()["access_token"]
 
-    admin = auth_headers(await token_for("admin@example.com"))
-    doctor = auth_headers(await token_for("doctor@example.com"))
-    reception = auth_headers(await token_for("reception@example.com"))
+    admin = auth_headers(await token_for("9811100001"))
+    doctor = auth_headers(await token_for("9811100002"))
+    reception = auth_headers(await token_for("9811100003"))
     patient_headers = auth_headers(patient.json()["access_token"])
 
     unauthenticated = await client.get("/test/admin-only")
