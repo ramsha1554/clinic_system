@@ -50,8 +50,10 @@ class DoctorService:
             role=UserRole.DOCTOR,
         )
         doctor = Doctor(id=uuid4(), user_id=user.id, specialty=payload.specialty)
-        self._db.add_all([user, doctor])
+        self._db.add(user)
         try:
+            await self._db.flush()
+            self._db.add(doctor)
             await self._db.commit()
         except IntegrityError as exc:
             await self._db.rollback()

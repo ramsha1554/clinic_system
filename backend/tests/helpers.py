@@ -131,6 +131,10 @@ def next_weekday_date(weekday: int, *, min_days_ahead: int = 1) -> date:
     return candidate
 
 
+def slot_isoformat(slot_date: date, slot_time: time) -> str:
+    return combine_clinic(slot_date, slot_time).isoformat()
+
+
 async def create_appointment(
     doctor_id: UUID,
     patient_id: UUID,
