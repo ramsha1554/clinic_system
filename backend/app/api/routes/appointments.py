@@ -11,11 +11,14 @@ from app.api.deps import (
     PatientUser,
     ReceptionistOrAdmin,
 )
+from app.core.symptoms import URGENT_SYMPTOM_MESSAGE, is_urgent_symptom_text
 from app.models.appointment import AppointmentStatus
 from app.schemas.appointment import (
     AppointmentCreateRequest,
     AppointmentRescheduleRequest,
     AppointmentResponse,
+    SymptomCheckRequest,
+    SymptomCheckResponse,
     WalkInCreateRequest,
 )
 from app.services.appointment_service import AppointmentService
@@ -39,6 +42,18 @@ async def create_walk_in(
     db: DbSession,
 ) -> AppointmentResponse:
     return await AppointmentService(db).create_walk_in(payload)
+
+
+@router.post("/symptom-check", response_model=SymptomCheckResponse)
+async def check_symptoms(
+    payload: SymptomCheckRequest,
+    _user: CurrentUser,
+) -> SymptomCheckResponse:
+    is_urgent = is_urgent_symptom_text(payload.symptom_text)
+    return SymptomCheckResponse(
+        is_urgent=is_urgent,
+        urgent_message=URGENT_SYMPTOM_MESSAGE if is_urgent else None,
+    )
 
 
 @router.get("", response_model=list[AppointmentResponse])

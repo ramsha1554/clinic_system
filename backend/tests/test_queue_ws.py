@@ -415,3 +415,46 @@ async def test_websocket_date_filter_is_respected(
         assert today_row is not None
         assert today_row.status == AppointmentStatus.CHECKED_IN
         assert today_row.queue_position == 1
+
+
+async def test_queue_websocket_payloads_never_include_symptom_text(
+    client: AsyncClient, settings: Settings, ws_base_url: str
+) -> None:
+    doctor = await create_doctor(phone="9820451200")
+    receptionist = await create_user("9820451210", role=UserRole.RECEPTIONIST)
+    staff_token = access_token_for(receptionist.id, settings)
+    headers = auth_headers(staff_token)
+    today = clinic_today()
+    patient = await create_user(
+        "9820451225", password=None, role=UserRole.PATIENT, full_name="Patient One"
+    )
+    secret_text = "websocket-secret-marker-9472 chest pain"
+    appointment = await create_appointment(
+        doctor.id,
+        patient.id,
+        token_number=1,
+        appointment_date=today,
+        symptom_text=secret_text,
+    )
+    base = f"/api/v1/doctors/{doctor.id}/queue"
+
+    staff_url = _ws_url(ws_base_url, doctor.id, queue_date=today, token=staff_token)
+    async with connect(staff_url, proxy=None) as websocket:
+        initial = await _receive(websocket)
+        assert secret_text not in json.dumps(initial)
+        check_in = await client.post(f"{base}/{appointment.id}/check-in", headers=headers)
+        assert check_in.status_code == 200, check_in.text
+        update = await _receive(websocket)
+        assert secret_text not in json.dumps(update)
+        assert update["waiting"][0]["appointment_id"] == str(appointment.id)
+
+    patient_token = access_token_for(patient.id, settings)
+    patient_url = _ws_url(ws_base_url, doctor.id, queue_date=today, token=patient_token)
+    async with connect(patient_url, proxy=None) as websocket:
+        initial = await _receive(websocket)
+        assert secret_text not in json.dumps(initial)
+        call_next = await client.post(f"{base}/call-next", headers=headers)
+        assert call_next.status_code == 200, call_next.text
+        update = await _receive(websocket)
+        assert secret_text not in json.dumps(update)
+        assert update["current_token"] == 1

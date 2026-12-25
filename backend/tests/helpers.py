@@ -8,6 +8,7 @@ from app.core.config import Settings
 from app.core.database import SessionLocal
 from app.core.phone import normalize_phone
 from app.core.security import create_access_token, hash_password
+from app.core.symptoms import is_urgent_symptom_text
 from app.core.timezone import clinic_today, combine_clinic
 from app.models.appointment import Appointment, AppointmentStatus
 from app.models.doctor import Doctor
@@ -145,6 +146,8 @@ async def create_appointment(
     queue_position: int | None = None,
     is_walk_in: bool = False,
     slot_time: time | None = None,
+    symptom_text: str | None = None,
+    is_urgent: bool | None = None,
 ) -> Appointment:
     slot_date = appointment_date or clinic_today()
     if slot_time is None:
@@ -164,6 +167,8 @@ async def create_appointment(
         queue_position=queue_position,
         status=status,
         is_walk_in=is_walk_in,
+        symptom_text=symptom_text,
+        is_urgent=is_urgent_symptom_text(symptom_text) if is_urgent is None else is_urgent,
     )
     async with SessionLocal() as session:
         session.add(appointment)

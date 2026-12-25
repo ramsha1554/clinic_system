@@ -11,6 +11,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Text,
     Time,
     UniqueConstraint,
     func,
@@ -19,6 +20,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.symptoms import MAX_SYMPTOM_TEXT_LENGTH
 from app.models.base import Base
 
 
@@ -45,6 +47,10 @@ class Appointment(Base):
     __table_args__ = (
         CheckConstraint("ends_at > starts_at", name="ends_after_start"),
         CheckConstraint("token_number > 0", name="token_positive"),
+        CheckConstraint(
+            f"symptom_text IS NULL OR char_length(symptom_text) <= {MAX_SYMPTOM_TEXT_LENGTH}",
+            name="symptom_text_length",
+        ),
         CheckConstraint(
             "queue_position IS NULL OR queue_position > 0",
             name="queue_position_positive",
@@ -112,6 +118,10 @@ class Appointment(Base):
         server_default=text("'booked'"),
     )
     is_walk_in: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    symptom_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_urgent: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

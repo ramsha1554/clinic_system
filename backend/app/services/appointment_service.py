@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
+from app.core.symptoms import is_urgent_symptom_text
 from app.core.timezone import CLINIC_TZ, clinic_today, utc_now
 from app.models.appointment import Appointment, AppointmentStatus
 from app.models.doctor import Doctor
@@ -91,6 +92,7 @@ class AppointmentService:
             starts_at=payload.starts_at,
             patient_id=patient.id,
             is_walk_in=False,
+            symptom_text=payload.symptom_text,
         )
 
     async def create_walk_in(self, payload: WalkInCreateRequest) -> AppointmentResponse:
@@ -100,6 +102,7 @@ class AppointmentService:
             starts_at=payload.starts_at,
             patient_id=patient_id,
             is_walk_in=True,
+            symptom_text=payload.symptom_text,
         )
 
     async def list_appointments(
@@ -199,6 +202,7 @@ class AppointmentService:
         starts_at: datetime,
         patient_id: UUID,
         is_walk_in: bool,
+        symptom_text: str | None,
     ) -> AppointmentResponse:
         doctor = await get_bookable_doctor(self._db, doctor_id)
         if is_walk_in and starts_at.astimezone(CLINIC_TZ).date() != clinic_today():
@@ -224,6 +228,8 @@ class AppointmentService:
             token_number=token,
             status=AppointmentStatus.BOOKED,
             is_walk_in=is_walk_in,
+            symptom_text=symptom_text,
+            is_urgent=is_urgent_symptom_text(symptom_text),
         )
         self._db.add(appointment)
         try:
