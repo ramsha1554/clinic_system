@@ -68,3 +68,16 @@ def require_roles(*allowed_roles: UserRole) -> Callable[..., Awaitable[User]]:
         return user
 
     return check_role
+
+
+AdminUser = Annotated[User, Depends(require_roles(UserRole.ADMIN))]
+ReceptionistOrAdmin = Annotated[User, Depends(require_roles(UserRole.RECEPTIONIST, UserRole.ADMIN))]
+PatientUser = Annotated[User, Depends(require_roles(UserRole.PATIENT))]
+AppointmentManager = Annotated[
+    User,
+    Depends(require_roles(UserRole.PATIENT, UserRole.RECEPTIONIST, UserRole.ADMIN)),
+]
+QueueStaff = Annotated[
+    User,
+    Depends(require_roles(UserRole.RECEPTIONIST, UserRole.DOCTOR, UserRole.ADMIN)),
+]

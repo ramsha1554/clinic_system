@@ -6,7 +6,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import SessionLocal, dispose_engine
 from app.core.security import hash_password
+from app.models.doctor import Doctor
 from app.models.user import User, UserRole
+
+DOCTOR_ACCOUNT_EMAIL = "doctor@clinic.example"
+DOCTOR_SPECIALTY = "General Medicine"
 
 STAFF_ACCOUNTS = (
     {
@@ -46,6 +50,12 @@ async def seed_staff(session: AsyncSession, password: str) -> list[tuple[str, bo
             )
         )
         results.append((account["email"], True))
+    await session.flush()
+    doctor_user = await session.scalar(select(User).where(User.email == DOCTOR_ACCOUNT_EMAIL))
+    if doctor_user is not None:
+        profile_id = await session.scalar(select(Doctor.id).where(Doctor.user_id == doctor_user.id))
+        if profile_id is None:
+            session.add(Doctor(user_id=doctor_user.id, specialty=DOCTOR_SPECIALTY))
     await session.commit()
     return results
 

@@ -73,7 +73,7 @@ class AuthService:
         if self._rate_limiter is not None:
             await self._rate_limiter.hit(rate_key)
         user = await self._db.scalar(select(User).where(User.email == payload.email))
-        if user is None:
+        if user is None or user.password_hash is None:
             await asyncio.to_thread(dummy_verify, payload.password)
             raise _invalid_credentials()
         password_ok = await asyncio.to_thread(verify_password, payload.password, user.password_hash)
