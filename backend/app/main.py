@@ -19,11 +19,13 @@ from app.core.errors import (
 from app.core.logging import configure_logging
 from app.core.middleware import RequestIDMiddleware
 from app.core.rate_limit import InMemoryRateLimiter
+from app.services.queue_ws import QueueConnectionManager
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
+    await app.state.queue_manager.close_all()
     await dispose_engine()
 
 
@@ -36,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         max_attempts=app_settings.login_rate_limit_attempts,
         window_seconds=app_settings.login_rate_limit_window_seconds,
     )
+    app.state.queue_manager = QueueConnectionManager()
     app.add_middleware(RequestIDMiddleware)
     app.add_middleware(
         CORSMiddleware,

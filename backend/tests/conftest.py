@@ -29,7 +29,12 @@ from app.main import create_app  # noqa: E402
 @pytest.fixture(autouse=True)
 async def clean_database() -> AsyncIterator[None]:
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE TABLE refresh_tokens, users RESTART IDENTITY CASCADE"))
+        await conn.execute(
+            text(
+                "TRUNCATE TABLE queue_events, appointments, doctor_token_counters, holidays, "
+                "doctor_schedules, doctors, refresh_tokens, users RESTART IDENTITY CASCADE"
+            )
+        )
     yield
     await engine.dispose()
 
@@ -47,5 +52,7 @@ def app(settings: Settings) -> FastAPI:
 @pytest.fixture
 async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as async_client:
+    async with AsyncClient(
+        transport=transport, base_url="http://test", timeout=30.0
+    ) as async_client:
         yield async_client
